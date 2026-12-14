@@ -11,7 +11,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * Transmet au client le code stable et les paramètres de sa propre traduction.
+ * Transmet au front interne le code stable et les paramètres de sa traduction.
  * Aucun message humain ni diagnostic interne ne fait partie du contrat HTTP.
  * Le producteur fournit uniquement des valeurs destinées au client ; cette ultime
  * défense neutralise les objets complexes en null sans décaler les paramètres.
@@ -19,7 +19,7 @@ import lombok.Setter;
  */
 @Getter
 @Setter
-public class ErrorApiDto implements Dto {
+public class ErrorDto implements Dto {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -27,10 +27,10 @@ public class ErrorApiDto implements Dto {
     private String code;
     private List<Object> arguments = new ArrayList<>();
 
-    public ErrorApiDto() {
+    public ErrorDto() {
     }
 
-    public ErrorApiDto(String code, Object[] arguments) {
+    public ErrorDto(String code, Object[] arguments) {
         this.code = code;
         setArguments(arguments == null ? List.of() : Arrays.asList(arguments.clone()));
     }

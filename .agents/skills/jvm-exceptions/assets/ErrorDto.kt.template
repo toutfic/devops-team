@@ -5,13 +5,13 @@ import java.math.BigDecimal
 import java.math.BigInteger
 
 /**
- * Transmet au client le code stable et les paramètres de sa propre traduction.
+ * Transmet au front interne le code stable et les paramètres de sa traduction.
  * Aucun message humain ni diagnostic interne ne fait partie du contrat HTTP.
  * Le producteur fournit uniquement des valeurs destinées au client ; cette ultime
  * défense neutralise les objets complexes en null sans décaler les paramètres.
  * Les secrets ou diagnostics déjà placés dans une String ne sont pas détectables ici.
  */
-class ErrorApiDto @JvmOverloads constructor(
+class ErrorDto @JvmOverloads constructor(
     var code: String,
     arguments: Array<out Any?> = emptyArray(),
 ) : Dto {

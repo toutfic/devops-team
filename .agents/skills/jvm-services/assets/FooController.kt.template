@@ -1,5 +1,6 @@
 package __PACKAGE__
 
+import __MARKER_PACKAGE__.DynamicListDto
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -15,19 +16,20 @@ import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder
 
 /**
- * Relie le contrat HTTP documenté au cas d'usage porté par [FooService].
+ * Relie le front de l'application au cas d'usage porté par [FooService].
  * Spring désérialise les entrées typées ; les règles métier, les conversions
  * et les transactions appartiennent au service, hors de ce contrôleur.
- * Les routes sont versionnées et en minuscules ; un segment composé suit kebab-case.
+ * La classe fixe la route de la collection une seule fois. Les méthodes
+ * précisent seulement le verbe et, si nécessaire, le chemin relatif.
  * Le contrat conserve create/read/list/update/delete : création 201 avec Location,
  * suppression 204, lectures et mise à jour 200.
  */
 @RestController
-@RequestMapping("/api/v1/private/foos")
-class FooApiController(private val fooService: FooService) {
+@RequestMapping("/api/v1/foos")
+class FooController(private val fooService: FooService) {
 
     @PostMapping
-    fun create(@RequestBody resource: FooApiResource): ResponseEntity<FooApiResource> {
+    fun create(@RequestBody resource: FooResource): ResponseEntity<FooResource> {
         val created = fooService.create(resource)
         // La traduction HTTP utilise l'identité attribuée, sans reprendre la requête métier.
         val location = ServletUriComponentsBuilder.fromCurrentRequestUri()
@@ -41,16 +43,16 @@ class FooApiController(private val fooService: FooService) {
     fun list(
         @RequestParam(name = "start", defaultValue = "0") start: Int,
         @RequestParam(name = "limit", defaultValue = "50") limit: Int,
-    ): DynamicListDto<FooApiResource> = fooService.list(start, limit)
+    ): DynamicListDto<FooResource> = fooService.list(start, limit)
 
     @GetMapping("/{id}")
-    fun read(@PathVariable("id") id: Long): FooApiResource = fooService.read(id)
+    fun read(@PathVariable("id") id: Long): FooResource = fooService.read(id)
 
     @PutMapping("/{id}")
     fun update(
         @PathVariable("id") id: Long,
-        @RequestBody resource: FooApiResource,
-    ): FooApiResource = fooService.update(id, resource)
+        @RequestBody resource: FooResource,
+    ): FooResource = fooService.update(id, resource)
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

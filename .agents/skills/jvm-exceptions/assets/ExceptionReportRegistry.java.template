@@ -1,6 +1,5 @@
-package __EXCEPTION_PACKAGE__.impl;
+package __EXCEPTION_PACKAGE__;
 
-import __EXCEPTION_PACKAGE__.ExceptionLogService;
 import java.lang.ref.Reference;
 import java.lang.ref.ReferenceQueue;
 import java.lang.ref.WeakReference;
@@ -8,60 +7,37 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Set;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
 /**
- * Applique la politique commune de logs derrière le contrat public du domaine.
- * La récupération possède deux traces complémentaires ; l'échec n'a qu'un ERROR.
- * Après cet ERROR, la même instance d'exception, ses causes et leurs enveloppes
- * ne produisent plus de ligne via ce bean, même lors du retour d'un Future en HTTP.
- * La comparaison est une identité mémoire, jamais une égalité de message.
- * Les références faibles ne retiennent pas les exceptions ; la file est purgée
- * au prochain appel. Le verrou privé rend vérification et émission atomiques.
+ * Réserve une seule trace ERROR quand un même échec traverse plusieurs frontières,
+ * par exemple du worker Async au handler HTTP via un Future. Le composant ne
+ * journalise rien. Chaque classe garde son propre logger et son site d'appel.
+ * Les causes sont comparées par identité, sans retenir les exceptions en mémoire.
+ * Une prise en charge DEBUG ou WARN ne bloque jamais une escalade en ERROR.
  */
-@Service
-public class ExceptionLogServiceImpl implements ExceptionLogService {
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(ExceptionLogServiceImpl.class);
+@Component
+public final class ExceptionReportRegistry {
 
     private final Object failureMonitor = new Object();
     private final ReferenceQueue<Throwable> collectedFailures = new ReferenceQueue<>();
     private final Set<FailureReference> reportedFailures = new HashSet<>();
 
-    @Override
-    public void handled(String message, Throwable exception) {
+    /** Une trace de diagnostic reste possible tant qu'aucun ERROR ne couvre cette cause. */
+    public boolean isUnreported(Throwable exception) {
         synchronized (failureMonitor) {
-            if (shouldLog(exception, false)) {
-                LOGGER.debug(message, exception);
-            }
+            return shouldLog(exception, false);
         }
     }
 
-    @Override
-    public void recovered(String message, Throwable exception) {
+    /** Réserve atomiquement l'émission de l'ERROR au premier appelant. */
+    public boolean claimFailure(Throwable exception) {
         synchronized (failureMonitor) {
-            if (shouldLog(exception, false)) {
-                LOGGER.debug(message, exception);
-                LOGGER.warn(message);
-            }
+            return shouldLog(exception, true);
         }
     }
 
-    @Override
-    public void failed(String message, Throwable exception) {
-        synchronized (failureMonitor) {
-            if (shouldLog(exception, true)) {
-                LOGGER.error(message, exception);
-            }
-        }
-    }
-
-    /**
-     * Appelé sous le verrou privé ; DEBUG/WARN ne marquent jamais une panne,
-     * afin qu'une escalade ultérieure vers ERROR reste visible.
-     */
+    /** Sous le verrou, purger les références libérées et parcourir les causes sans boucle. */
     private boolean shouldLog(Throwable exception, boolean markFailure) {
         Reference<? extends Throwable> collected;
         while ((collected = collectedFailures.poll()) != null) {
